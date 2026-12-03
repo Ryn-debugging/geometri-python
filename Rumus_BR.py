@@ -1,3 +1,10 @@
+#anggota kelompok
+#1.	Muhammad Hanif abdullah 
+#2.	Fernanda akhsanu taqwim
+#3.	Mochammad alfarizi
+#4.	Muhammad Reyhan ferdiansyah
+#5.	Nurfitri
+
 import math
 
 

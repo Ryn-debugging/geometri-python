@@ -1,3 +1,11 @@
+#anggota kelompok
+#1.	Muhammad Hanif abdullah 
+#2.	Fernanda akhsanu taqwim
+#3.	Mochammad alfarizi
+#4.	Muhammad Reyhan ferdiansyah
+#5.	Nurfitri
+
+
 # File: main.py
 import balok_prisma  # berisi Balok & Prisma
 import kerucut_bola  # berisi Kerucut & Bola
