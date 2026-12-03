@@ -1,6 +1,9 @@
-#gambar kubus
+# File: kubus.py
+
+
 def gambar_kubus():
-    print("""
+    """Menampilkan gambar ASCII kubus."""
+    print(r"""
       +------+
      /      /|
     +------+ |
@@ -9,8 +12,9 @@ def gambar_kubus():
     +------+
     """)
 
-#rumus kubus
+
 def hitung_kubus(r):
-    luas = 6 * r * r
-    volume = r * r * r
+    """Menghitung luas permukaan dan volume kubus."""
+    luas = 6 * (r ** 2)
+    volume = r ** 3
     return luas, volume
