@@ -15,13 +15,15 @@ Aplikasi web interaktif berbasis **Three.js** dan **PyScript (Python WebAssembly
   - **Mode 1 — Versi Modular:** Mengeksekusi fungsi perhitungan langsung dari [balok_prisma.py](versi%20modular/balok_prisma.py), [kubus.py](versi%20modular/kubus.py), [limas_tabung.py](versi%20modular/limas_tabung.py), [kerucut_bola.py](versi%20modular/kerucut_bola.py), dan [validasi.py](versi%20modular/validasi.py).
   - **Mode 2 — Versi Satu File:** Mengeksekusi fungsi dari [Rumus_BR.py](versi%201%20File/Rumus_BR.py) menggunakan simulasi input dan menangkap output terminal (`stdout`).
 - **🧊 Visualisasi 3D Interaktif (Three.js):**
-  - Geometri 3D berubah ukuran secara *real-time* mengikuti angka input pengguna.
-  - Mendukung `OrbitControls` (*drag* untuk putar, *scroll* untuk zoom, klik kanan untuk geser).
-  - Dilengkapi kontrol viewport: **Auto-Rotate ON/OFF**, **Mode Kaca / Rangka**, **Reset Kamera**, serta **HUD dimensi aktif**.
-- **🛡️ Validasi Input & Log Eksekusi:**
-  - Validasi ketat angka positif (`> 0`) mengikuti aturan `validasi.py`.
-  - Input dinamis sesuai bangun ruang dan mode hitung (**1. Luas Permukaan**, **2. Volume**, **3. Keduanya**).
-  - Tersedia **Python Log** (fungsi yang dipanggil + waktu eksekusi `ms`), tombol **Isi Contoh** untuk demo cepat, serta **Riwayat Terbaru**.
+  - Geometri 3D berubah ukuran dengan transisi skala halus (*smooth lerp*) dan **grid lantai referensi proporsional** (aman hingga angka besar seperti `10000`).
+  - Dilengkapi **garis ukur & label dimensi 3D** (`p`, `l`, `t`, `r`, `s`, `a`, `t_s`, `t_p`, `t_limas`, `t_tegak`) langsung di sekitar objek.
+  - Mendukung `OrbitControls` (*drag* untuk putar, *scroll* untuk zoom, klik kanan untuk geser), tombol **Auto-Rotate**, **Label 3D**, **Jaring-Jaring (Unfold)** untuk bangun sisi datar (Kubus, Balok, Prisma Segitiga, Limas Segi Empat), **Mode Kaca / Rangka**, dan **Reset Kamera**.
+- **🛡️ Alur Terminal Interaktif, Langkah Pengerjaan & Validasi Ketat:**
+  - **Alur Terminal (Satu per Satu):** Menanyakan setiap parameter bangun ruang secara berurutan ala program Python interaktif (`Lanjut`, `Kembali`, `Enter`, serta `Isi contoh langkah ini`), lengkap dengan opsi **Form Cepat** yang selalu tersinkronisasi ke 3D Three.js secara *real-time*.
+  - Pilihan satuan ukuran (`cm`, `m`, `unit`) otomatis diterapkan pada hasil (`cm²`/`cm³`, `m²`/`m³`, `unit²`/`unit³`) serta **Substitusi Rumus (Step-by-Step)**.
+  - **Konsol Terminal Python (`PYTHON LOG`):** Menampilkan parameter input tervalidasi, rumus yang dipakai, substitusi langkah demi langkah, `stdout` asli `Rumus_BR.py`, serta hasil akhir secara runtut.
+  - Validasi ketat angka positif (`> 0`) di `validasi.py` & `Rumus_BR.py` untuk input kosong, `0`, negatif, huruf/simbol, dan `NaN`/`Infinity` tanpa *raw traceback*.
+  - Tombol hitung otomatis terkunci saat runtime PyScript sedang dimuat, dilengkapi tombol **Isi Semua Contoh**, tombol **Salin Log**, dan **Riwayat Terbaru**.
 
 ---
 

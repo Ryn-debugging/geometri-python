@@ -28,7 +28,7 @@
         <header class="header glass-card">
             <div class="header-top">
                 <span class="badge">Tugas Kelompok Dasprog &bull; 3D + Python WebAssembly</span>
-                <span id="pyStatus" class="status-pill loading">
+                <span id="pyStatus" class="status-pill loading" aria-live="polite">
                     <span class="dot"></span> Memuat Python (PyScript)...
                 </span>
             </div>
@@ -37,7 +37,7 @@
                 <div>
                     <h1>Kalkulator Bangun Ruang 3D</h1>
                     <p class="subtitle">
-                        Visualisasi 3D interaktif Three.js yang mengeksekusi langsung kode Python asli di browser tanpa server eksternal.
+                        Visualisasi 3D interaktif Three.js dengan alur tanya parameter ala terminal Python yang mengeksekusi langsung modul Python asli di browser.
                     </p>
                 </div>
             </div>
@@ -102,6 +102,12 @@
                         <button type="button" id="btnAutoRotate" class="chip-btn active" title="Toggle putar otomatis">
                             Auto-Rotate: ON
                         </button>
+                        <button type="button" id="btnLabels" class="chip-btn active" title="Tampilkan label dimensi 3D">
+                            Label 3D: ON
+                        </button>
+                        <button type="button" id="btnUnfold" class="chip-btn" title="Buka jaring-jaring bangun sisi datar">
+                            Jaring-Jaring: OFF
+                        </button>
                         <button type="button" id="btnWireframe" class="chip-btn" title="Mode tampilan rangka">
                             Mode: Kaca
                         </button>
@@ -114,56 +120,130 @@
                 <div class="canvas-wrapper">
                     <div id="canvas3d" class="canvas-container" aria-label="Visualisasi 3D Bangun Ruang"></div>
                     <div id="hudDimensi" class="hud-overlay"></div>
+                    <div id="hudGridScale" class="hud-grid-pill"></div>
                 </div>
 
                 <div id="infoRumus" class="formula-info"></div>
 
-                <div class="exec-log">
-                    <span class="exec-tag">PYTHON LOG</span>
-                    <code id="execLogText">Menunggu eksekusi...</code>
-                    <span id="execTimeBadge" class="exec-time hidden"></span>
+                <!-- Konsol Terminal Python & PYTHON LOG -->
+                <div class="python-terminal" id="execLogBox">
+                    <div class="terminal-topbar">
+                        <div class="terminal-title-group">
+                            <span class="exec-tag" id="execTagBadge">PYTHON LOG</span>
+                            <code id="execLogText">Menunggu runtime Python WebAssembly siap...</code>
+                        </div>
+                        <div class="terminal-meta">
+                            <span id="execTimeBadge" class="exec-time hidden"></span>
+                            <button type="button" id="btnCopyLog" class="chip-btn mini" title="Salin log terminal">Salin</button>
+                        </div>
+                    </div>
+                    <pre id="pythonTerminalLog" class="terminal-body" aria-live="polite"></pre>
                 </div>
             </section>
 
             <section class="glass-card control-panel">
                 <div class="control-head">
                     <h2>2. Parameter &amp; Perhitungan</h2>
-                    <button type="button" id="btnPreset" class="chip-btn accent" title="Isi angka contoh otomatis">
-                        Isi Contoh
-                    </button>
+                    <div class="control-head-actions">
+                        <button type="button" id="btnPreset" class="chip-btn accent" title="Isi semua angka contoh otomatis">
+                            Isi Semua Contoh
+                        </button>
+                    </div>
                 </div>
 
                 <form id="formHitung" novalidate>
-                    <div class="input-group">
-                        <label>Mode Perhitungan</label>
-                        <div class="calc-mode-tabs" role="group" aria-label="Pilih Mode Perhitungan">
-                            <button type="button" class="calc-tab" data-calc="1">1. Luas Permukaan</button>
-                            <button type="button" class="calc-tab" data-calc="2">2. Volume</button>
-                            <button type="button" class="calc-tab active" data-calc="3">3. Keduanya</button>
+                    <div class="mode-unit-row">
+                        <div class="input-group mode-col">
+                            <label>Mode Perhitungan</label>
+                            <div class="calc-mode-tabs" role="group" aria-label="Pilih Mode Perhitungan">
+                                <button type="button" class="calc-tab" data-calc="1">1. Luas</button>
+                                <button type="button" class="calc-tab" data-calc="2">2. Volume</button>
+                                <button type="button" class="calc-tab active" data-calc="3">3. Keduanya</button>
+                            </div>
+                            <input type="hidden" id="modeHitung" value="3">
                         </div>
-                        <input type="hidden" id="modeHitung" value="3">
+
+                        <div class="input-group unit-col">
+                            <label for="satuanUkuran">Satuan Ukuran</label>
+                            <select id="satuanUkuran">
+                                <option value="cm" selected>cm (cm² / cm³)</option>
+                                <option value="m">m (m² / m³)</option>
+                                <option value="unit">unit (unit² / unit³)</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div id="dynamicInputs" class="dynamic-inputs"></div>
+                    <!-- Switcher Alur Input: Interaktif Satu-per-Satu vs Form Sekaligus -->
+                    <div class="input-flow-switch" role="group" aria-label="Pilih Alur Pengisian Parameter">
+                        <button type="button" class="flow-btn active" data-flow="wizard">
+                            Alur Terminal (Satu per Satu)
+                        </button>
+                        <button type="button" class="flow-btn" data-flow="form">
+                            Form Cepat (Semua Sekaligus)
+                        </button>
+                    </div>
 
+                    <!-- Mode A: Alur Tanya Parameter Interaktif (Wizard) -->
+                    <div id="wizardContainer" class="wizard-box">
+                        <div class="wizard-progress-row">
+                            <span id="wizardStepLabel" class="wizard-step-label">Pertanyaan 1 dari 3</span>
+                            <button type="button" id="btnFillStep" class="link-btn">Isi contoh langkah ini</button>
+                        </div>
+                        <div class="wizard-progress-track">
+                            <div id="wizardProgressBar" class="wizard-progress-fill" style="width: 33%"></div>
+                        </div>
+                        <div id="wizardStepChips" class="wizard-chips"></div>
+
+                        <div class="wizard-prompt-card">
+                            <code id="wizardTerminalPrompt" class="wizard-code-prompt">>>> panjang = input_angka("Masukkan panjang (cm): ")</code>
+                            <label id="wizardQuestionLabel" for="wizardInput" class="wizard-question">
+                                Masukkan panjang (p):
+                            </label>
+                            <div class="input-with-unit">
+                                <input
+                                    type="text"
+                                    inputmode="decimal"
+                                    autocomplete="off"
+                                    id="wizardInput"
+                                    placeholder="Contoh: 4"
+                                >
+                                <span id="wizardUnitTag" class="unit-tag">cm</span>
+                            </div>
+                            <p class="wizard-hint">Tekan <strong>Enter</strong> atau klik <strong>Lanjut</strong> untuk ke parameter berikutnya.</p>
+                        </div>
+
+                        <div class="wizard-nav-btns">
+                            <button type="button" id="btnWizardPrev" class="btn-secondary">&larr; Kembali</button>
+                            <button type="button" id="btnWizardNext" class="btn-wizard-next">Lanjut &rarr;</button>
+                        </div>
+                    </div>
+
+                    <!-- Mode B: Form Cepat Semua Input Sekaligus -->
+                    <div id="dynamicInputs" class="dynamic-inputs hidden"></div>
+
+                    <div id="pesanWarning" class="warning-box hidden" role="status"></div>
                     <div id="pesanError" class="error-box hidden" role="alert"></div>
 
                     <div class="btn-group">
-                        <button type="submit" id="btnHitung" class="btn-primary">Hitung dengan Python</button>
+                        <button type="submit" id="btnHitung" class="btn-primary is-loading" disabled aria-busy="true">
+                            <span class="btn-spinner" aria-hidden="true"></span>
+                            <span id="btnHitungLabel">Memuat Python...</span>
+                        </button>
                         <button type="button" id="btnReset" class="btn-secondary">Reset</button>
                     </div>
                 </form>
 
                 <div id="hasilContainer" class="result-box hidden">
                     <div class="result-header">
-                        <h3>Hasil Perhitungan Python</h3>
+                        <h3>Ringkasan Hasil Akhir</h3>
                         <span id="resultBackendTag" class="result-badge"></span>
                     </div>
                     <div id="isiHasil" class="result-grid"></div>
-                    <details id="stdoutDetails" class="stdout-details hidden">
-                        <summary>Lihat Output Terminal Python (stdout)</summary>
-                        <pre id="pythonStdout" class="stdout-box"></pre>
-                    </details>
+
+                    <div id="langkahContainer" class="steps-box hidden">
+                        <div class="steps-title">Substitusi Rumus (Step-by-Step)</div>
+                        <div id="isiLangkah" class="steps-list"></div>
+                    </div>
                 </div>
 
                 <div id="historySection" class="history-box hidden">
@@ -195,6 +275,7 @@
         import contextlib
         import io
         import json
+        import math
         import re
         import time
 
@@ -208,28 +289,45 @@
         import validasi
         import Rumus_BR
 
+        NAMA_BANGUN_DISPLAY = {
+            "balok": "BALOK",
+            "prisma": "PRISMA SEGITIGA",
+            "kubus": "KUBUS",
+            "limas": "LIMAS SEGI EMPAT",
+            "tabung": "TABUNG",
+            "kerucut": "KERUCUT",
+            "bola": "BOLA",
+        }
 
-        def validasi_lewat_python(nilai_dict):
-            """Menerapkan aturan validasi.py (angka valid dan > 0) menggunakan validasi.input_angka."""
+        RUMUS_TEKS = {
+            "balok": ("L = 2 × (p×l + p×t + l×t)", "V = p × l × t"),
+            "prisma": ("L = (2 × 0.5 × a × t_s) + ((s1 + s2 + s3) × t_p)", "V = (0.5 × a × t_s) × t_p"),
+            "kubus": ("L = 6 × r²", "V = r³"),
+            "limas": ("L = s² + 4 × (0.5 × s × t_tegak)", "V = (1/3) × s² × t_limas"),
+            "tabung": ("L = 2 × π × r × (r + t)", "V = π × r² × t"),
+            "kerucut": ("s = √(r² + t²), L = π × r × (r + s)", "V = (1/3) × π × r² × t"),
+            "bola": ("L = 4 × π × r²", "V = (4/3) × π × r³"),
+        }
+
+
+        def fmt_num(nilai):
+            """Memformat angka secara rapi (bilangan bulat tanpa .0, desimal 2 digit)."""
+            if not math.isfinite(nilai):
+                return str(nilai)
+            if abs(nilai) < 1e15 and abs(nilai - round(nilai)) < 1e-9:
+                return str(int(round(nilai)))
+            if abs(nilai) >= 1e15:
+                return f"{nilai:.4e}"
+            return f"{nilai:.2f}".rstrip("0").rstrip(".")
+
+
+        def validasi_lewat_python(backend_mode, raw_dict, label_dict):
+            """Memvalidasi semua input melalui validasi.py (Mode 1) atau Rumus_BR.py (Mode 2)."""
+            validator = validasi.validasi_nilai if backend_mode == "modular" else Rumus_BR.validasi_nilai
             hasil = {}
-            original_input = builtins.input
-            for key, raw_val in nilai_dict.items():
-                terpanggil = False
-
-                def mock_input(_prompt="", val=str(raw_val)):
-                    nonlocal terpanggil
-                    if terpanggil:
-                        raise ValueError(f"Nilai '{key}' harus berupa angka lebih besar dari 0.")
-                    terpanggil = True
-                    return val
-
-                builtins.input = mock_input
-                buf = io.StringIO()
-                try:
-                    with contextlib.redirect_stdout(buf):
-                        hasil[key] = validasi.input_angka("")
-                finally:
-                    builtins.input = original_input
+            for key, raw_val in raw_dict.items():
+                nama_field = label_dict.get(key, key)
+                hasil[key] = validator(raw_val, nama_field)
             return hasil
 
 
@@ -256,13 +354,261 @@
             return float(cocok.group(1)) if cocok else None
 
 
-        def hitung_dari_js(backend_mode, shape_key, calc_mode, payload_json):
+        def buat_langkah_pengerjaan(shape_key, calc_mode, val, unit, luas, volume, garis_pelukis):
+            """Menyusun langkah substitusi rumus secara runtut lengkap dengan satuan."""
+            langkah = []
+            u = unit
+            u2 = f"{unit}²"
+            u3 = f"{unit}³"
+
+            if shape_key == "balok":
+                p, l, t = val["p"], val["l"], val["t"]
+                if calc_mode in ("1", "3") and luas is not None:
+                    pl, pt, lt = p * l, p * t, l * t
+                    total_sisi = pl + pt + lt
+                    langkah.append({
+                        "judul": "Luas Permukaan Balok",
+                        "baris": [
+                            "L = 2 × (p×l + p×t + l×t)",
+                            f"L = 2 × ({fmt_num(p)}×{fmt_num(l)} + {fmt_num(p)}×{fmt_num(t)} + {fmt_num(l)}×{fmt_num(t)})",
+                            f"L = 2 × ({fmt_num(pl)} + {fmt_num(pt)} + {fmt_num(lt)})",
+                            f"L = 2 × {fmt_num(total_sisi)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    langkah.append({
+                        "judul": "Volume Balok",
+                        "baris": [
+                            "V = p × l × t",
+                            f"V = {fmt_num(p)} × {fmt_num(l)} × {fmt_num(t)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "prisma":
+                a, ts, tp = val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]
+                la = 0.5 * a * ts
+                if calc_mode in ("1", "3") and luas is not None:
+                    s1, s2, s3 = val["sisi1"], val["sisi2"], val["sisi3"]
+                    kel = s1 + s2 + s3
+                    dua_la = 2 * la
+                    selimut = kel * tp
+                    langkah.append({
+                        "judul": "Luas Permukaan Prisma Segitiga",
+                        "baris": [
+                            f"La = 0.5 × a × t_s = 0.5 × {fmt_num(a)} × {fmt_num(ts)} = {fmt_num(la)} {u2}",
+                            f"K = s₁ + s₂ + s₃ = {fmt_num(s1)} + {fmt_num(s2)} + {fmt_num(s3)} = {fmt_num(kel)} {u}",
+                            "L = (2 × La) + (K × t_p)",
+                            f"L = (2 × {fmt_num(la)}) + ({fmt_num(kel)} × {fmt_num(tp)}) = {fmt_num(dua_la)} + {fmt_num(selimut)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    langkah.append({
+                        "judul": "Volume Prisma Segitiga",
+                        "baris": [
+                            f"La = 0.5 × a × t_s = 0.5 × {fmt_num(a)} × {fmt_num(ts)} = {fmt_num(la)} {u2}",
+                            f"V = La × t_p = {fmt_num(la)} × {fmt_num(tp)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "kubus":
+                r = val["r"]
+                if calc_mode in ("1", "3") and luas is not None:
+                    r2 = r ** 2
+                    langkah.append({
+                        "judul": "Luas Permukaan Kubus",
+                        "baris": [
+                            f"L = 6 × r² = 6 × {fmt_num(r)}² = 6 × {fmt_num(r2)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    langkah.append({
+                        "judul": "Volume Kubus",
+                        "baris": [
+                            f"V = r³ = {fmt_num(r)}³ = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "limas":
+                s = val["sisi_alas"]
+                la = s ** 2
+                if calc_mode in ("1", "3") and luas is not None:
+                    tt = val["tinggi_sisi_tegak"]
+                    tri = 0.5 * s * tt
+                    ls = 4 * tri
+                    langkah.append({
+                        "judul": "Luas Permukaan Limas Segi Empat",
+                        "baris": [
+                            f"La = s² = {fmt_num(s)}² = {fmt_num(la)} {u2}",
+                            f"Ls = 4 × (0.5 × s × t_tegak) = 4 × (0.5 × {fmt_num(s)} × {fmt_num(tt)}) = 4 × {fmt_num(tri)} = {fmt_num(ls)} {u2}",
+                            f"L = La + Ls = {fmt_num(la)} + {fmt_num(ls)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    tl = val["tinggi_limas"]
+                    langkah.append({
+                        "judul": "Volume Limas Segi Empat",
+                        "baris": [
+                            f"La = s² = {fmt_num(s)}² = {fmt_num(la)} {u2}",
+                            f"V = (1/3) × La × t_limas = (1/3) × {fmt_num(la)} × {fmt_num(tl)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "tabung":
+                r, t = val["r"], val["t"]
+                if calc_mode in ("1", "3") and luas is not None:
+                    rt = r + t
+                    langkah.append({
+                        "judul": "Luas Permukaan Tabung",
+                        "baris": [
+                            "L = 2 × π × r × (r + t)",
+                            f"L = 2 × π × {fmt_num(r)} × ({fmt_num(r)} + {fmt_num(t)}) = 2 × π × {fmt_num(r)} × {fmt_num(rt)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    r2 = r ** 2
+                    langkah.append({
+                        "judul": "Volume Tabung",
+                        "baris": [
+                            f"V = π × r² × t = π × {fmt_num(r)}² × {fmt_num(t)} = π × {fmt_num(r2)} × {fmt_num(t)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "kerucut":
+                r, t = val["r"], val["t"]
+                if calc_mode in ("1", "3") and luas is not None and garis_pelukis is not None:
+                    r2, t2 = r ** 2, t ** 2
+                    r2_t2 = r2 + t2
+                    rs = r + garis_pelukis
+                    langkah.append({
+                        "judul": "Garis Pelukis & Luas Permukaan Kerucut",
+                        "baris": [
+                            f"s = √(r² + t²) = √({fmt_num(r)}² + {fmt_num(t)}²) = √({fmt_num(r2)} + {fmt_num(t2)}) = √{fmt_num(r2_t2)} = {fmt_num(garis_pelukis)} {u}",
+                            f"L = π × r × (r + s) = π × {fmt_num(r)} × ({fmt_num(r)} + {fmt_num(garis_pelukis)}) = π × {fmt_num(r)} × {fmt_num(rs)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    r2 = r ** 2
+                    langkah.append({
+                        "judul": "Volume Kerucut",
+                        "baris": [
+                            f"V = (1/3) × π × r² × t = (1/3) × π × {fmt_num(r2)} × {fmt_num(t)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            elif shape_key == "bola":
+                r = val["r"]
+                if calc_mode in ("1", "3") and luas is not None:
+                    r2 = r ** 2
+                    langkah.append({
+                        "judul": "Luas Permukaan Bola",
+                        "baris": [
+                            f"L = 4 × π × r² = 4 × π × {fmt_num(r)}² = 4 × π × {fmt_num(r2)} = {fmt_num(luas)} {u2}",
+                        ],
+                    })
+                if calc_mode in ("2", "3") and volume is not None:
+                    r3 = r ** 3
+                    langkah.append({
+                        "judul": "Volume Bola",
+                        "baris": [
+                            f"V = (4/3) × π × r³ = (4/3) × π × {fmt_num(r)}³ = (4/3) × π × {fmt_num(r3)} = {fmt_num(volume)} {u3}",
+                        ],
+                    })
+
+            return langkah
+
+
+        def buat_terminal_log(
+            backend_mode,
+            shape_key,
+            calc_mode,
+            unit,
+            val,
+            label_map,
+            executed_calls,
+            langkah,
+            luas,
+            volume,
+            garis_pelukis,
+            stdout_log,
+        ):
+            """Menyusun output konsol bergaya terminal Python baris demi baris."""
+            nama_bangun = NAMA_BANGUN_DISPLAY.get(shape_key, shape_key.upper())
+            mode_label = {"1": "1. Luas Permukaan", "2": "2. Volume", "3": "3. Keduanya"}[calc_mode]
+            rumus_luas, rumus_vol = RUMUS_TEKS[shape_key]
+            cmd_line = '$ python "versi modular/main.py"' if backend_mode == "modular" else '$ python "versi 1 File/Rumus_BR.py"'
+
+            baris = [
+                cmd_line,
+                f"=== PERHITUNGAN {nama_bangun} ===",
+                f"Mode Eksekusi : {'Versi Modular (*.py)' if backend_mode == 'modular' else 'Versi Satu File (Rumus_BR.py)'}",
+                f"Fungsi Python : {' | '.join(executed_calls)}",
+                "",
+                "[1] Parameter Diterima (input tervalidasi):",
+            ]
+
+            for key, num_val in val.items():
+                lbl = label_map.get(key, key)
+                baris.append(f"    > {lbl} ({key}) = {fmt_num(num_val)} {unit}")
+
+            baris.append("")
+            baris.append(f"[2] Mode & Rumus Dipakai ({mode_label}):")
+            if calc_mode in ("1", "3"):
+                baris.append(f"    - Luas Permukaan : {rumus_luas}")
+            if calc_mode in ("2", "3"):
+                baris.append(f"    - Volume         : {rumus_vol}")
+
+            baris.append("")
+            baris.append("[3] Proses Substitusi Langkah demi Langkah:")
+            for blok in langkah:
+                baris.append(f"    # {blok['judul']}")
+                for step_ln in blok["baris"]:
+                    baris.append(f"    {step_ln}")
+
+            if stdout_log:
+                baris.append("")
+                baris.append("[4] Output Konsol Asli Rumus_BR.py (stdout):")
+                for out_ln in stdout_log.splitlines():
+                    baris.append(f"    {out_ln}")
+                step_hasil = "[5]"
+            else:
+                step_hasil = "[4]"
+
+            baris.append("")
+            baris.append(f"{step_hasil} Hasil Akhir:")
+            if garis_pelukis is not None:
+                baris.append(f"    >>> Garis Pelukis (s) = {fmt_num(garis_pelukis)} {unit}")
+            if luas is not None:
+                baris.append(f"    >>> Luas Permukaan    = {fmt_num(luas)} {unit}²")
+            if volume is not None:
+                baris.append(f"    >>> Volume            = {fmt_num(volume)} {unit}³")
+
+            return "\n".join(baris)
+
+
+        def hitung_dari_js(backend_mode, shape_key, calc_mode, unit, payload_json, labels_json):
             t_start = time.perf_counter()
+            validator_mod = "validasi.validasi_nilai" if backend_mode == "modular" else "Rumus_BR.validasi_nilai"
+
             try:
                 raw_values = json.loads(payload_json)
-                val = validasi_lewat_python(raw_values)
-            except Exception as exc:
-                return json.dumps({"ok": False, "error": str(exc)})
+                label_map = json.loads(labels_json)
+                val = validasi_lewat_python(backend_mode, raw_values, label_map)
+            except ValueError as err:
+                err_msg = str(err)
+                cmd_line = '$ python "versi modular/main.py"' if backend_mode == "modular" else '$ python "versi 1 File/Rumus_BR.py"'
+                return json.dumps({
+                    "ok": False,
+                    "error": err_msg,
+                    "log_error": f"Validasi gagal di {validator_mod}(): {err_msg}",
+                    "terminal_log": f"{cmd_line}\n>>> [VALIDASI GAGAL] {validator_mod}()\n>>> {err_msg}",
+                })
+            except Exception:
+                return json.dumps({
+                    "ok": False,
+                    "error": "Terjadi kesalahan saat membaca data input. Pastikan angka valid.",
+                    "log_error": f"Input error ditangani oleh {validator_mod}()",
+                    "terminal_log": ">>> [INPUT ERROR] Pastikan seluruh nilai berupa angka valid > 0.",
+                })
 
             luas = None
             volume = None
@@ -270,115 +616,157 @@
             stdout_log = ""
             executed_calls = []
 
-            if backend_mode == "modular":
-                if shape_key == "balok":
-                    luas, volume = balok_prisma.hitung_balok(val["p"], val["l"], val["t"])
-                    executed_calls.append(f"balok_prisma.hitung_balok({val['p']}, {val['l']}, {val['t']})")
-                elif shape_key == "prisma":
-                    if calc_mode in ("1", "3"):
-                        luas = balok_prisma.hitung_prisma_luas(
-                            val["alas"],
-                            val["tinggi_segitiga"],
-                            val["sisi1"],
-                            val["sisi2"],
-                            val["sisi3"],
-                            val["tinggi_prisma"],
-                        )
-                        executed_calls.append(
-                            "balok_prisma.hitung_prisma_luas("
-                            f"{val['alas']}, {val['tinggi_segitiga']}, "
-                            f"{val['sisi1']}, {val['sisi2']}, {val['sisi3']}, {val['tinggi_prisma']})"
-                        )
-                    if calc_mode in ("2", "3"):
-                        volume = balok_prisma.hitung_prisma_volume(
-                            val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]
-                        )
-                        executed_calls.append(
-                            "balok_prisma.hitung_prisma_volume("
-                            f"{val['alas']}, {val['tinggi_segitiga']}, {val['tinggi_prisma']})"
-                        )
-                elif shape_key == "kubus":
-                    luas, volume = kubus.hitung_kubus(val["r"])
-                    executed_calls.append(f"kubus.hitung_kubus({val['r']})")
-                elif shape_key == "limas":
-                    if calc_mode in ("1", "3"):
-                        luas = limas_tabung.hitung_limas_luas(val["sisi_alas"], val["tinggi_sisi_tegak"])
-                        executed_calls.append(
-                            f"limas_tabung.hitung_limas_luas({val['sisi_alas']}, {val['tinggi_sisi_tegak']})"
-                        )
-                    if calc_mode in ("2", "3"):
-                        volume = limas_tabung.hitung_limas_volume(val["sisi_alas"], val["tinggi_limas"])
-                        executed_calls.append(
-                            f"limas_tabung.hitung_limas_volume({val['sisi_alas']}, {val['tinggi_limas']})"
-                        )
-                elif shape_key == "tabung":
-                    luas, volume = limas_tabung.hitung_tabung(val["r"], val["t"])
-                    executed_calls.append(f"limas_tabung.hitung_tabung({val['r']}, {val['t']})")
-                elif shape_key == "kerucut":
-                    luas, volume = kerucut_bola.hitung_kerucut(val["r"], val["t"])
-                    garis_pelukis = (val["r"] ** 2 + val["t"] ** 2) ** 0.5
-                    executed_calls.append(f"kerucut_bola.hitung_kerucut({val['r']}, {val['t']})")
-                elif shape_key == "bola":
-                    luas, volume = kerucut_bola.hitung_bola(val["r"])
-                    executed_calls.append(f"kerucut_bola.hitung_bola({val['r']})")
-            else:
-                logs = []
-                if calc_mode in ("1", "3"):
+            try:
+                if backend_mode == "modular":
                     if shape_key == "balok":
-                        inputs_1 = ["1", val["p"], val["l"], val["t"]]
+                        luas, volume = balok_prisma.hitung_balok(val["p"], val["l"], val["t"])
+                        executed_calls.append(
+                            f"balok_prisma.hitung_balok({fmt_num(val['p'])}, {fmt_num(val['l'])}, {fmt_num(val['t'])})"
+                        )
                     elif shape_key == "prisma":
-                        inputs_1 = [
-                            "1",
-                            val["alas"],
-                            val["tinggi_segitiga"],
-                            val["sisi1"],
-                            val["sisi2"],
-                            val["sisi3"],
-                            val["tinggi_prisma"],
-                        ]
+                        if calc_mode in ("1", "3"):
+                            luas = balok_prisma.hitung_prisma_luas(
+                                val["alas"],
+                                val["tinggi_segitiga"],
+                                val["sisi1"],
+                                val["sisi2"],
+                                val["sisi3"],
+                                val["tinggi_prisma"],
+                            )
+                            executed_calls.append(
+                                "balok_prisma.hitung_prisma_luas("
+                                f"{fmt_num(val['alas'])}, {fmt_num(val['tinggi_segitiga'])}, "
+                                f"{fmt_num(val['sisi1'])}, {fmt_num(val['sisi2'])}, {fmt_num(val['sisi3'])}, {fmt_num(val['tinggi_prisma'])})"
+                            )
+                        if calc_mode in ("2", "3"):
+                            volume = balok_prisma.hitung_prisma_volume(
+                                val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]
+                            )
+                            executed_calls.append(
+                                "balok_prisma.hitung_prisma_volume("
+                                f"{fmt_num(val['alas'])}, {fmt_num(val['tinggi_segitiga'])}, {fmt_num(val['tinggi_prisma'])})"
+                            )
                     elif shape_key == "kubus":
-                        inputs_1 = ["1", val["r"]]
+                        luas, volume = kubus.hitung_kubus(val["r"])
+                        executed_calls.append(f"kubus.hitung_kubus({fmt_num(val['r'])})")
                     elif shape_key == "limas":
-                        inputs_1 = ["1", val["sisi_alas"], val["tinggi_sisi_tegak"]]
-                    else:
-                        inputs_1 = ["1", val["r"]] if shape_key == "bola" else ["1", val["r"], val["t"]]
+                        if calc_mode in ("1", "3"):
+                            luas = limas_tabung.hitung_limas_luas(val["sisi_alas"], val["tinggi_sisi_tegak"])
+                            executed_calls.append(
+                                f"limas_tabung.hitung_limas_luas({fmt_num(val['sisi_alas'])}, {fmt_num(val['tinggi_sisi_tegak'])})"
+                            )
+                        if calc_mode in ("2", "3"):
+                            volume = limas_tabung.hitung_limas_volume(val["sisi_alas"], val["tinggi_limas"])
+                            executed_calls.append(
+                                f"limas_tabung.hitung_limas_volume({fmt_num(val['sisi_alas'])}, {fmt_num(val['tinggi_limas'])})"
+                            )
+                    elif shape_key == "tabung":
+                        luas, volume = limas_tabung.hitung_tabung(val["r"], val["t"])
+                        executed_calls.append(f"limas_tabung.hitung_tabung({fmt_num(val['r'])}, {fmt_num(val['t'])})")
+                    elif shape_key == "kerucut":
+                        luas, volume = kerucut_bola.hitung_kerucut(val["r"], val["t"])
+                        garis_pelukis = math.sqrt(val["r"] ** 2 + val["t"] ** 2)
+                        executed_calls.append(f"kerucut_bola.hitung_kerucut({fmt_num(val['r'])}, {fmt_num(val['t'])})")
+                    elif shape_key == "bola":
+                        luas, volume = kerucut_bola.hitung_bola(val["r"])
+                        executed_calls.append(f"kerucut_bola.hitung_bola({fmt_num(val['r'])})")
+                else:
+                    logs = []
+                    if calc_mode in ("1", "3"):
+                        if shape_key == "balok":
+                            inputs_1 = ["1", val["p"], val["l"], val["t"]]
+                        elif shape_key == "prisma":
+                            inputs_1 = [
+                                "1",
+                                val["alas"],
+                                val["tinggi_segitiga"],
+                                val["sisi1"],
+                                val["sisi2"],
+                                val["sisi3"],
+                                val["tinggi_prisma"],
+                            ]
+                        elif shape_key == "kubus":
+                            inputs_1 = ["1", val["r"]]
+                        elif shape_key == "limas":
+                            inputs_1 = ["1", val["sisi_alas"], val["tinggi_sisi_tegak"]]
+                        else:
+                            inputs_1 = ["1", val["r"]] if shape_key == "bola" else ["1", val["r"], val["t"]]
 
-                    out_1 = jalankan_rumus_br_tunggal(shape_key, inputs_1)
-                    logs.append(out_1.strip())
-                    executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='1']")
-                    luas = ekstrak_angka(out_1, r"Luas permukaan [^=]+=\s*([0-9.]+)")
-                    if shape_key == "kerucut":
-                        garis_pelukis = ekstrak_angka(out_1, r"Garis pelukis\s*=\s*([0-9.]+)")
+                        out_1 = jalankan_rumus_br_tunggal(shape_key, inputs_1)
+                        logs.append(out_1.strip())
+                        executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='1']")
+                        luas = ekstrak_angka(out_1, r"Luas permukaan [^=]+=\s*([0-9.eE+-]+)")
+                        if shape_key == "kerucut":
+                            garis_pelukis = ekstrak_angka(out_1, r"Garis pelukis\s*=\s*([0-9.eE+-]+)")
 
-                if calc_mode in ("2", "3"):
-                    if shape_key == "balok":
-                        inputs_2 = ["2", val["p"], val["l"], val["t"]]
-                    elif shape_key == "prisma":
-                        inputs_2 = ["2", val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]]
-                    elif shape_key == "kubus":
-                        inputs_2 = ["2", val["r"]]
-                    elif shape_key == "limas":
-                        inputs_2 = ["2", val["sisi_alas"], val["tinggi_limas"]]
-                    else:
-                        inputs_2 = ["2", val["r"]] if shape_key == "bola" else ["2", val["r"], val["t"]]
+                    if calc_mode in ("2", "3"):
+                        if shape_key == "balok":
+                            inputs_2 = ["2", val["p"], val["l"], val["t"]]
+                        elif shape_key == "prisma":
+                            inputs_2 = ["2", val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]]
+                        elif shape_key == "kubus":
+                            inputs_2 = ["2", val["r"]]
+                        elif shape_key == "limas":
+                            inputs_2 = ["2", val["sisi_alas"], val["tinggi_limas"]]
+                        else:
+                            inputs_2 = ["2", val["r"]] if shape_key == "bola" else ["2", val["r"], val["t"]]
 
-                    out_2 = jalankan_rumus_br_tunggal(shape_key, inputs_2)
-                    logs.append(out_2.strip())
-                    executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='2']")
-                    volume = ekstrak_angka(out_2, r"Volume [^=]+=\s*([0-9.]+)")
+                        out_2 = jalankan_rumus_br_tunggal(shape_key, inputs_2)
+                        logs.append(out_2.strip())
+                        executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='2']")
+                        volume = ekstrak_angka(out_2, r"Volume [^=]+=\s*([0-9.eE+-]+)")
 
-                stdout_log = "\n\n".join(logs)
+                    stdout_log = "\n\n".join(logs)
+
+                for hasil_cek in (luas, volume, garis_pelukis):
+                    if hasil_cek is not None and not math.isfinite(hasil_cek):
+                        raise OverflowError("Hasil perhitungan melebihi batas angka (Infinity).")
+
+                langkah = buat_langkah_pengerjaan(
+                    shape_key, calc_mode, val, unit, luas, volume, garis_pelukis
+                )
+                terminal_log = buat_terminal_log(
+                    backend_mode,
+                    shape_key,
+                    calc_mode,
+                    unit,
+                    val,
+                    label_map,
+                    executed_calls,
+                    langkah,
+                    luas if calc_mode in ("1", "3") else None,
+                    volume if calc_mode in ("2", "3") else None,
+                    garis_pelukis if (shape_key == "kerucut" and calc_mode in ("1", "3")) else None,
+                    stdout_log,
+                )
+            except OverflowError:
+                return json.dumps({
+                    "ok": False,
+                    "error": "Angka terlalu besar sehingga hasil perhitungan melebihi batas (Infinity).",
+                    "log_error": "OverflowError: nilai hasil melebihi batas bilangan float Python.",
+                    "terminal_log": ">>> [OVERFLOW ERROR] Nilai hasil melebihi batas bilangan float Python.",
+                })
+            except Exception:
+                return json.dumps({
+                    "ok": False,
+                    "error": "Gagal menjalankan perhitungan Python. Periksa kembali angka yang dimasukkan.",
+                    "log_error": "Kesalahan perhitungan ditangani secara aman di runtime Python.",
+                    "terminal_log": ">>> [RUNTIME ERROR] Perhitungan gagal diproses. Periksa input Anda.",
+                })
 
             elapsed_ms = round((time.perf_counter() - t_start) * 1000, 2)
 
             return json.dumps({
                 "ok": True,
+                "unit": unit,
                 "luas": luas if calc_mode in ("1", "3") else None,
                 "volume": volume if calc_mode in ("2", "3") else None,
                 "garis_pelukis": garis_pelukis if (shape_key == "kerucut" and calc_mode in ("1", "3")) else None,
+                "langkah": langkah,
                 "executed": " | ".join(executed_calls),
                 "elapsed_ms": elapsed_ms,
                 "stdout": stdout_log,
+                "terminal_log": terminal_log,
             })
 
 
