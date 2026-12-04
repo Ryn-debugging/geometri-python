@@ -3,79 +3,390 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kalkulator Bangun Ruang - Tugas Kelompok Dasprog</title>
-    <!-- Menghubungkan ke file CSS terpisah -->
+    <title>Kalkulator Bangun Ruang 3D - PyScript &amp; Three.js</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
     <link rel="stylesheet" href="style.css">
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
 </head>
 <body>
+    <div class="bg-orb orb-1" aria-hidden="true"></div>
+    <div class="bg-orb orb-2" aria-hidden="true"></div>
 
     <div class="container">
-        <!-- Header Aplikasi -->
-        <header class="header">
-            <span class="badge">Tugas Kelompok Dasprog</span>
-            <h1>📐 Kalkulator Bangun Ruang</h1>
-            <p>Hitung Luas Permukaan & Volume 7 Bangun Ruang lengkap dengan Gambar ASCII & Validasi Input</p>
+        <header class="header glass-card">
+            <div class="header-top">
+                <span class="badge">Tugas Kelompok Dasprog &bull; 3D + Python WebAssembly</span>
+                <span id="pyStatus" class="status-pill loading">
+                    <span class="dot"></span> Memuat Python (PyScript)...
+                </span>
+            </div>
+
+            <div class="header-body">
+                <div>
+                    <h1>Kalkulator Bangun Ruang 3D</h1>
+                    <p class="subtitle">
+                        Visualisasi 3D interaktif Three.js yang mengeksekusi langsung kode Python asli di browser tanpa server eksternal.
+                    </p>
+                </div>
+            </div>
+
+            <div class="backend-switch-wrap">
+                <span class="switch-label">Mode Backend Python</span>
+                <div class="backend-toggle" role="group" aria-label="Pilih Mode Backend Python">
+                    <button type="button" class="mode-btn active" data-backend="modular">
+                        <span class="mode-title">
+                            <span class="mode-dot"></span> Mode 1: Versi Modular
+                        </span>
+                        <small>balok_prisma.py, kubus.py, limas_tabung.py, kerucut_bola.py, validasi.py</small>
+                    </button>
+                    <button type="button" class="mode-btn" data-backend="single">
+                        <span class="mode-title">
+                            <span class="mode-dot"></span> Mode 2: Versi Satu File
+                        </span>
+                        <small>Rumus_BR.py (eksekusi fungsi langsung + capture output)</small>
+                    </button>
+                </div>
+            </div>
         </header>
 
-        <!-- Navigasi Pilihan 7 Bangun Ruang -->
-        <section class="card">
-            <h2>1. Pilih Bangun Ruang</h2>
+        <section class="glass-card shape-nav-card">
+            <div class="section-head">
+                <h2>1. Pilih Bangun Ruang</h2>
+                <span class="hint-text">7 Bangun Ruang &bull; Update Geometri 3D Real-Time</span>
+            </div>
             <div class="shape-grid" id="menuBangun">
-                <button type="button" class="shape-btn active" data-shape="balok">1. Balok</button>
-                <button type="button" class="shape-btn" data-shape="prisma">2. Prisma Segitiga</button>
-                <button type="button" class="shape-btn" data-shape="kubus">3. Kubus</button>
-                <button type="button" class="shape-btn" data-shape="limas">4. Limas Segi Empat</button>
-                <button type="button" class="shape-btn" data-shape="tabung">5. Tabung</button>
-                <button type="button" class="shape-btn" data-shape="kerucut">6. Kerucut</button>
-                <button type="button" class="shape-btn" data-shape="bola">7. Bola</button>
+                <button type="button" class="shape-btn active" data-shape="balok">
+                    <span class="shape-num">01</span> Balok
+                </button>
+                <button type="button" class="shape-btn" data-shape="prisma">
+                    <span class="shape-num">02</span> Prisma Segitiga
+                </button>
+                <button type="button" class="shape-btn" data-shape="kubus">
+                    <span class="shape-num">03</span> Kubus
+                </button>
+                <button type="button" class="shape-btn" data-shape="limas">
+                    <span class="shape-num">04</span> Limas Segi Empat
+                </button>
+                <button type="button" class="shape-btn" data-shape="tabung">
+                    <span class="shape-num">05</span> Tabung
+                </button>
+                <button type="button" class="shape-btn" data-shape="kerucut">
+                    <span class="shape-num">06</span> Kerucut
+                </button>
+                <button type="button" class="shape-btn" data-shape="bola">
+                    <span class="shape-num">07</span> Bola
+                </button>
             </div>
         </section>
 
-        <!-- Area Utama: Visual ASCII & Form Perhitungan -->
-        <div class="main-grid">
-            <!-- Panel Kiri: Gambar ASCII & Rumus -->
-            <section class="card ascii-panel">
-                <h2 id="judulBangun">--- PERHITUNGAN BALOK ---</h2>
-                <pre id="asciiArt" class="ascii-box"></pre>
+        <main class="main-grid">
+            <section class="glass-card viewer-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 id="judulBangun">Balok</h2>
+                        <span class="controls-hint">Drag: Putar &bull; Scroll: Zoom &bull; Klik Kanan: Geser</span>
+                    </div>
+                    <div class="viewer-actions">
+                        <button type="button" id="btnAutoRotate" class="chip-btn active" title="Toggle putar otomatis">
+                            Auto-Rotate: ON
+                        </button>
+                        <button type="button" id="btnWireframe" class="chip-btn" title="Mode tampilan rangka">
+                            Mode: Kaca
+                        </button>
+                        <button type="button" id="btnResetCam" class="chip-btn" title="Kembalikan posisi kamera">
+                            Reset Kamera
+                        </button>
+                    </div>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <div id="canvas3d" class="canvas-container" aria-label="Visualisasi 3D Bangun Ruang"></div>
+                    <div id="hudDimensi" class="hud-overlay"></div>
+                </div>
+
                 <div id="infoRumus" class="formula-info"></div>
+
+                <div class="exec-log">
+                    <span class="exec-tag">PYTHON LOG</span>
+                    <code id="execLogText">Menunggu eksekusi...</code>
+                    <span id="execTimeBadge" class="exec-time hidden"></span>
+                </div>
             </section>
 
-            <!-- Panel Kanan: Mode & Input Ukuran -->
-            <section class="card form-panel">
-                <h2>2. Parameter Perhitungan</h2>
+            <section class="glass-card control-panel">
+                <div class="control-head">
+                    <h2>2. Parameter &amp; Perhitungan</h2>
+                    <button type="button" id="btnPreset" class="chip-btn accent" title="Isi angka contoh otomatis">
+                        Isi Contoh
+                    </button>
+                </div>
+
                 <form id="formHitung" novalidate>
-                    <!-- Pilihan Mode (Sama seperti pilih_mode_hitung di main.py) -->
                     <div class="input-group">
-                        <label for="modeHitung">Pilih Perhitungan (1/2/3)</label>
-                        <select id="modeHitung">
-                            <option value="1">1. Luas Permukaan</option>
-                            <option value="2">2. Volume</option>
-                            <option value="3" selected>3. Keduanya (Luas & Volume)</option>
-                        </select>
+                        <label>Mode Perhitungan</label>
+                        <div class="calc-mode-tabs" role="group" aria-label="Pilih Mode Perhitungan">
+                            <button type="button" class="calc-tab" data-calc="1">1. Luas Permukaan</button>
+                            <button type="button" class="calc-tab" data-calc="2">2. Volume</button>
+                            <button type="button" class="calc-tab active" data-calc="3">3. Keduanya</button>
+                        </div>
+                        <input type="hidden" id="modeHitung" value="3">
                     </div>
 
-                    <!-- Input Dinamis Sesuai Bangun & Mode -->
-                    <div id="dynamicInputs"></div>
+                    <div id="dynamicInputs" class="dynamic-inputs"></div>
 
-                    <!-- Kotak Pesan Validasi Error (Pengganti alert) -->
-                    <div id="pesanError" class="error-box hidden"></div>
+                    <div id="pesanError" class="error-box hidden" role="alert"></div>
 
                     <div class="btn-group">
-                        <button type="submit" class="btn-primary">Hitung Sekarang</button>
+                        <button type="submit" id="btnHitung" class="btn-primary">Hitung dengan Python</button>
                         <button type="button" id="btnReset" class="btn-secondary">Reset</button>
                     </div>
                 </form>
 
-                <!-- Kotak Hasil Perhitungan -->
                 <div id="hasilContainer" class="result-box hidden">
-                    <h3>📊 Hasil Perhitungan:</h3>
-                    <div id="isiHasil"></div>
+                    <div class="result-header">
+                        <h3>Hasil Perhitungan Python</h3>
+                        <span id="resultBackendTag" class="result-badge"></span>
+                    </div>
+                    <div id="isiHasil" class="result-grid"></div>
+                    <details id="stdoutDetails" class="stdout-details hidden">
+                        <summary>Lihat Output Terminal Python (stdout)</summary>
+                        <pre id="pythonStdout" class="stdout-box"></pre>
+                    </details>
+                </div>
+
+                <div id="historySection" class="history-box hidden">
+                    <div class="history-head">
+                        <h3>Riwayat Terbaru</h3>
+                        <button type="button" id="btnClearHistory" class="link-btn">Bersihkan</button>
+                    </div>
+                    <ul id="historyList" class="history-list"></ul>
                 </div>
             </section>
-        </div>
+        </main>
     </div>
 
-    <!-- Menghubungkan ke file JavaScript terpisah -->
-    <script src="script.js"></script>
+    <py-config type="json">
+        {
+            "files": {
+                "./versi%20modular/balok_prisma.py": "./balok_prisma.py",
+                "./versi%20modular/kubus.py": "./kubus.py",
+                "./versi%20modular/limas_tabung.py": "./limas_tabung.py",
+                "./versi%20modular/kerucut_bola.py": "./kerucut_bola.py",
+                "./versi%20modular/validasi.py": "./validasi.py",
+                "./versi%201%20File/Rumus_BR.py": "./Rumus_BR.py"
+            }
+        }
+    </py-config>
+
+    <script type="py">
+        import builtins
+        import contextlib
+        import io
+        import json
+        import re
+        import time
+
+        from js import window
+        from pyodide.ffi import create_proxy
+
+        import balok_prisma
+        import kerucut_bola
+        import kubus
+        import limas_tabung
+        import validasi
+        import Rumus_BR
+
+
+        def validasi_lewat_python(nilai_dict):
+            """Menerapkan aturan validasi.py (angka valid dan > 0) menggunakan validasi.input_angka."""
+            hasil = {}
+            original_input = builtins.input
+            for key, raw_val in nilai_dict.items():
+                terpanggil = False
+
+                def mock_input(_prompt="", val=str(raw_val)):
+                    nonlocal terpanggil
+                    if terpanggil:
+                        raise ValueError(f"Nilai '{key}' harus berupa angka lebih besar dari 0.")
+                    terpanggil = True
+                    return val
+
+                builtins.input = mock_input
+                buf = io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(buf):
+                        hasil[key] = validasi.input_angka("")
+                finally:
+                    builtins.input = original_input
+            return hasil
+
+
+        def jalankan_rumus_br_tunggal(nama_fungsi, daftar_input):
+            """Menjalankan fungsi di Rumus_BR.py dengan simulasi stdin dan menangkap stdout."""
+            antrean = iter([str(x) for x in daftar_input])
+            original_input = builtins.input
+
+            def mock_input(_prompt=""):
+                return next(antrean)
+
+            builtins.input = mock_input
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    getattr(Rumus_BR, nama_fungsi)()
+            finally:
+                builtins.input = original_input
+            return buf.getvalue()
+
+
+        def ekstrak_angka(teks, pola):
+            cocok = re.search(pola, teks)
+            return float(cocok.group(1)) if cocok else None
+
+
+        def hitung_dari_js(backend_mode, shape_key, calc_mode, payload_json):
+            t_start = time.perf_counter()
+            try:
+                raw_values = json.loads(payload_json)
+                val = validasi_lewat_python(raw_values)
+            except Exception as exc:
+                return json.dumps({"ok": False, "error": str(exc)})
+
+            luas = None
+            volume = None
+            garis_pelukis = None
+            stdout_log = ""
+            executed_calls = []
+
+            if backend_mode == "modular":
+                if shape_key == "balok":
+                    luas, volume = balok_prisma.hitung_balok(val["p"], val["l"], val["t"])
+                    executed_calls.append(f"balok_prisma.hitung_balok({val['p']}, {val['l']}, {val['t']})")
+                elif shape_key == "prisma":
+                    if calc_mode in ("1", "3"):
+                        luas = balok_prisma.hitung_prisma_luas(
+                            val["alas"],
+                            val["tinggi_segitiga"],
+                            val["sisi1"],
+                            val["sisi2"],
+                            val["sisi3"],
+                            val["tinggi_prisma"],
+                        )
+                        executed_calls.append(
+                            "balok_prisma.hitung_prisma_luas("
+                            f"{val['alas']}, {val['tinggi_segitiga']}, "
+                            f"{val['sisi1']}, {val['sisi2']}, {val['sisi3']}, {val['tinggi_prisma']})"
+                        )
+                    if calc_mode in ("2", "3"):
+                        volume = balok_prisma.hitung_prisma_volume(
+                            val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]
+                        )
+                        executed_calls.append(
+                            "balok_prisma.hitung_prisma_volume("
+                            f"{val['alas']}, {val['tinggi_segitiga']}, {val['tinggi_prisma']})"
+                        )
+                elif shape_key == "kubus":
+                    luas, volume = kubus.hitung_kubus(val["r"])
+                    executed_calls.append(f"kubus.hitung_kubus({val['r']})")
+                elif shape_key == "limas":
+                    if calc_mode in ("1", "3"):
+                        luas = limas_tabung.hitung_limas_luas(val["sisi_alas"], val["tinggi_sisi_tegak"])
+                        executed_calls.append(
+                            f"limas_tabung.hitung_limas_luas({val['sisi_alas']}, {val['tinggi_sisi_tegak']})"
+                        )
+                    if calc_mode in ("2", "3"):
+                        volume = limas_tabung.hitung_limas_volume(val["sisi_alas"], val["tinggi_limas"])
+                        executed_calls.append(
+                            f"limas_tabung.hitung_limas_volume({val['sisi_alas']}, {val['tinggi_limas']})"
+                        )
+                elif shape_key == "tabung":
+                    luas, volume = limas_tabung.hitung_tabung(val["r"], val["t"])
+                    executed_calls.append(f"limas_tabung.hitung_tabung({val['r']}, {val['t']})")
+                elif shape_key == "kerucut":
+                    luas, volume = kerucut_bola.hitung_kerucut(val["r"], val["t"])
+                    garis_pelukis = (val["r"] ** 2 + val["t"] ** 2) ** 0.5
+                    executed_calls.append(f"kerucut_bola.hitung_kerucut({val['r']}, {val['t']})")
+                elif shape_key == "bola":
+                    luas, volume = kerucut_bola.hitung_bola(val["r"])
+                    executed_calls.append(f"kerucut_bola.hitung_bola({val['r']})")
+            else:
+                logs = []
+                if calc_mode in ("1", "3"):
+                    if shape_key == "balok":
+                        inputs_1 = ["1", val["p"], val["l"], val["t"]]
+                    elif shape_key == "prisma":
+                        inputs_1 = [
+                            "1",
+                            val["alas"],
+                            val["tinggi_segitiga"],
+                            val["sisi1"],
+                            val["sisi2"],
+                            val["sisi3"],
+                            val["tinggi_prisma"],
+                        ]
+                    elif shape_key == "kubus":
+                        inputs_1 = ["1", val["r"]]
+                    elif shape_key == "limas":
+                        inputs_1 = ["1", val["sisi_alas"], val["tinggi_sisi_tegak"]]
+                    else:
+                        inputs_1 = ["1", val["r"]] if shape_key == "bola" else ["1", val["r"], val["t"]]
+
+                    out_1 = jalankan_rumus_br_tunggal(shape_key, inputs_1)
+                    logs.append(out_1.strip())
+                    executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='1']")
+                    luas = ekstrak_angka(out_1, r"Luas permukaan [^=]+=\s*([0-9.]+)")
+                    if shape_key == "kerucut":
+                        garis_pelukis = ekstrak_angka(out_1, r"Garis pelukis\s*=\s*([0-9.]+)")
+
+                if calc_mode in ("2", "3"):
+                    if shape_key == "balok":
+                        inputs_2 = ["2", val["p"], val["l"], val["t"]]
+                    elif shape_key == "prisma":
+                        inputs_2 = ["2", val["alas"], val["tinggi_segitiga"], val["tinggi_prisma"]]
+                    elif shape_key == "kubus":
+                        inputs_2 = ["2", val["r"]]
+                    elif shape_key == "limas":
+                        inputs_2 = ["2", val["sisi_alas"], val["tinggi_limas"]]
+                    else:
+                        inputs_2 = ["2", val["r"]] if shape_key == "bola" else ["2", val["r"], val["t"]]
+
+                    out_2 = jalankan_rumus_br_tunggal(shape_key, inputs_2)
+                    logs.append(out_2.strip())
+                    executed_calls.append(f"Rumus_BR.{shape_key}() [pilihan='2']")
+                    volume = ekstrak_angka(out_2, r"Volume [^=]+=\s*([0-9.]+)")
+
+                stdout_log = "\n\n".join(logs)
+
+            elapsed_ms = round((time.perf_counter() - t_start) * 1000, 2)
+
+            return json.dumps({
+                "ok": True,
+                "luas": luas if calc_mode in ("1", "3") else None,
+                "volume": volume if calc_mode in ("2", "3") else None,
+                "garis_pelukis": garis_pelukis if (shape_key == "kerucut" and calc_mode in ("1", "3")) else None,
+                "executed": " | ".join(executed_calls),
+                "elapsed_ms": elapsed_ms,
+                "stdout": stdout_log,
+            })
+
+
+        window.pyBridge = create_proxy(hitung_dari_js)
+        if hasattr(window, "onPyScriptReady"):
+            window.onPyScriptReady()
+    </script>
+
+    <script type="module" src="script.js"></script>
 </body>
 </html>
