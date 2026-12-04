@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Bangun Ruang - Tugas Kelompok Dasprog</title>
+    <!-- Menghubungkan ke file CSS terpisah -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header Aplikasi -->
+        <header class="header">
+            <span class="badge">Tugas Kelompok Dasprog</span>
+            <h1>📐 Kalkulator Bangun Ruang</h1>
+            <p>Hitung Luas Permukaan & Volume 7 Bangun Ruang lengkap dengan Gambar ASCII & Validasi Input</p>
+        </header>
+
+        <!-- Navigasi Pilihan 7 Bangun Ruang -->
+        <section class="card">
+            <h2>1. Pilih Bangun Ruang</h2>
+            <div class="shape-grid" id="menuBangun">
+                <button type="button" class="shape-btn active" data-shape="balok">1. Balok</button>
+                <button type="button" class="shape-btn" data-shape="prisma">2. Prisma Segitiga</button>
+                <button type="button" class="shape-btn" data-shape="kubus">3. Kubus</button>
+                <button type="button" class="shape-btn" data-shape="limas">4. Limas Segi Empat</button>
+                <button type="button" class="shape-btn" data-shape="tabung">5. Tabung</button>
+                <button type="button" class="shape-btn" data-shape="kerucut">6. Kerucut</button>
+                <button type="button" class="shape-btn" data-shape="bola">7. Bola</button>
+            </div>
+        </section>
+
+        <!-- Area Utama: Visual ASCII & Form Perhitungan -->
+        <div class="main-grid">
+            <!-- Panel Kiri: Gambar ASCII & Rumus -->
+            <section class="card ascii-panel">
+                <h2 id="judulBangun">--- PERHITUNGAN BALOK ---</h2>
+                <pre id="asciiArt" class="ascii-box"></pre>
+                <div id="infoRumus" class="formula-info"></div>
+            </section>
+
+            <!-- Panel Kanan: Mode & Input Ukuran -->
+            <section class="card form-panel">
+                <h2>2. Parameter Perhitungan</h2>
+                <form id="formHitung" novalidate>
+                    <!-- Pilihan Mode (Sama seperti pilih_mode_hitung di main.py) -->
+                    <div class="input-group">
+                        <label for="modeHitung">Pilih Perhitungan (1/2/3)</label>
+                        <select id="modeHitung">
+                            <option value="1">1. Luas Permukaan</option>
+                            <option value="2">2. Volume</option>
+                            <option value="3" selected>3. Keduanya (Luas & Volume)</option>
+                        </select>
+                    </div>
+
+                    <!-- Input Dinamis Sesuai Bangun & Mode -->
+                    <div id="dynamicInputs"></div>
+
+                    <!-- Kotak Pesan Validasi Error (Pengganti alert) -->
+                    <div id="pesanError" class="error-box hidden"></div>
+
+                    <div class="btn-group">
+                        <button type="submit" class="btn-primary">Hitung Sekarang</button>
+                        <button type="button" id="btnReset" class="btn-secondary">Reset</button>
+                    </div>
+                </form>
+
+                <!-- Kotak Hasil Perhitungan -->
+                <div id="hasilContainer" class="result-box hidden">
+                    <h3>📊 Hasil Perhitungan:</h3>
+                    <div id="isiHasil"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Menghubungkan ke file JavaScript terpisah -->
+    <script src="script.js"></script>
+</body>
+</html>
