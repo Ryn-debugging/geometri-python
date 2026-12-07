@@ -84,8 +84,5 @@ python "versi 1 File/Rumus_BR.py"
 ---
 
 ## 👥 Anggota Kelompok (5 Orang)
-1. [Nama Anggota 1]
-2. [Nama Anggota 2]
-3. [Nama Anggota 3]
-4. [Nama Anggota 4]
-5. [Nama Anggota 5]
+ckptw
+
